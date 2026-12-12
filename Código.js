@@ -956,6 +956,7 @@ function getHistorial(filtros) {
       if (filtros.categoria && filtros.categoria !== String(data[i][2])) continue;
       filas.push({
         fila: i + 1,
+        tipoRegistro: 'gasto',
         fechaObj: fecha,
         descripcion: String(data[i][1] || ''),
         categoria: String(data[i][2] || ''),
@@ -967,10 +968,43 @@ function getHistorial(filtros) {
     } else {
       filas.push({
         fila: i + 1,
+        tipoRegistro: 'ingreso',
         fechaObj: fecha,
         descripcion: String(data[i][1] || ''),
         tipo: String(data[i][2] || ''),
         importe: Number(data[i][3]) || 0
+      });
+    }
+  }
+
+  if (tipo === 'gasto') {
+    const tarjetasData = getSheet_('Tarjetas').getDataRange().getValues();
+    for (let i = 1; i < tarjetasData.length; i++) {
+      const fecha = tarjetasData[i][0];
+      if (!(fecha instanceof Date)) continue;
+      const mes = fecha.getMonth() + 1;
+      const anio = fecha.getFullYear();
+      if (filtros.mes && Number(filtros.mes) !== mes) continue;
+      if (filtros.anio && Number(filtros.anio) !== anio) continue;
+
+      const categoria = String(tarjetasData[i][3] || '');
+      if (filtros.categoria && filtros.categoria !== categoria) continue;
+
+      const entidad = String(tarjetasData[i][2] || '').trim();
+      const cuotas = Number(tarjetasData[i][5]) || 1;
+      const medioBase = entidad ? ('Crédito - ' + entidad) : 'Tarjeta de crédito';
+      const medioTexto = cuotas > 1 ? (medioBase + ' (' + cuotas + 'c)') : medioBase;
+
+      filas.push({
+        fila: i + 1,
+        tipoRegistro: 'tarjeta',
+        fechaObj: fecha,
+        descripcion: String(tarjetasData[i][1] || ''),
+        categoria: categoria,
+        entidad: entidad,
+        medio: medioTexto,
+        importe: Number(tarjetasData[i][4]) || 0,
+        comprobante: String(tarjetasData[i][9] || '').trim()
       });
     }
   }
@@ -980,6 +1014,7 @@ function getHistorial(filtros) {
   const resultado = filas.map(f => {
     const base = {
       fila: f.fila,
+      tipoRegistro: f.tipoRegistro,
       fecha: Utilities.formatDate(f.fechaObj, tz, 'dd/MM/yyyy'),
       descripcion: f.descripcion,
       importe: f.importe
